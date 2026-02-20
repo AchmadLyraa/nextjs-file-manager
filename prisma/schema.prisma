@@ -1,0 +1,42 @@
+generator client {
+  provider = "prisma-client"
+  output   = "./generated"
+  engineType= "client"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+model Folder {
+  id        String   @id @default(uuid())
+  name      String
+  parentId  String?
+
+  // self relation (folder di dalam folder)
+  parent    Folder?  @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Folder[] @relation("FolderHierarchy")
+
+  files     File[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([parentId])
+}
+
+model File {
+  id          String   @id @default(uuid())
+  filename    String
+  storagePath String
+  mimeType    String?
+  size        Int?
+  indexed     Boolean  @default(false)
+
+  folderId String
+  folder   Folder @relation(fields: [folderId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([folderId])
+}
