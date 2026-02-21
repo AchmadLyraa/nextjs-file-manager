@@ -1,11 +1,11 @@
-'use client'
+"use client";
 
-import { useCallback } from 'react'
-import { useFileManager, Folder } from '@/lib/use-file-manager'
-import { FolderList } from '@/components/folder-list'
-import { FileList } from '@/components/file-list'
-import { FolderActions } from '@/components/folder-actions'
-import { BreadcrumbNav } from '@/components/breadcrumb-nav'
+import { useCallback } from "react";
+import { useFileManager, Folder } from "@/lib/use-file-manager";
+import { FolderList } from "@/components/folder-list";
+import { FileList } from "@/components/file-list";
+import { FolderActions } from "@/components/folder-actions";
+import { BreadcrumbNav } from "@/components/breadcrumb-nav";
 
 export default function Home() {
   const {
@@ -20,32 +20,32 @@ export default function Home() {
     deleteFile,
     navigateToFolder,
     breadcrumbs,
-  } = useFileManager()
+  } = useFileManager();
 
   const handleCreateFolder = useCallback(
     async (name: string) => {
-      await createFolder(name, currentFolderId)
+      await createFolder(name, currentFolderId);
     },
-    [createFolder, currentFolderId]
-  )
+    [createFolder, currentFolderId],
+  );
 
   const handleCreateFile = useCallback(
     async (filename: string) => {
-      if (!currentFolderId) {
-        console.error('No folder selected')
-        return
-      }
-      await createFile(filename, currentFolderId, 'application/octet-stream')
+      const targetFolderId = currentFolderId || "root";
+      await createFile(filename, targetFolderId, "application/octet-stream");
     },
-    [createFile, currentFolderId]
-  )
+    [createFile, currentFolderId],
+  );
 
   return (
     <main className="min-h-screen bg-background p-8">
       <div className="max-w-6xl mx-auto">
         <div className="mb-8">
           <h1 className="text-4xl font-bold mb-2">File Manager</h1>
-          <BreadcrumbNav breadcrumbs={breadcrumbs} onNavigate={navigateToFolder} />
+          <BreadcrumbNav
+            breadcrumbs={breadcrumbs}
+            onNavigate={navigateToFolder}
+          />
         </div>
 
         {error && (
@@ -84,5 +84,5 @@ export default function Home() {
         )}
       </div>
     </main>
-  )
+  );
 }

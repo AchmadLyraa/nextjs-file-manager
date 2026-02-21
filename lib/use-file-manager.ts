@@ -1,229 +1,263 @@
-'use client'
+"use client";
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect } from "react";
 import {
   getFolders,
   getFiles,
+  getFolderById,
   createFolder as serverCreateFolder,
   createFile as serverCreateFile,
   deleteFolder as serverDeleteFolder,
   deleteFile as serverDeleteFile,
-} from '@/app/actions/file-manager'
+} from "@/app/actions/file-manager";
 
 export interface Folder {
-  id: string
-  name: string
-  parentId: string | null
-  createdAt: string
-  updatedAt: string
+  id: string;
+  name: string;
+  parentId: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface File {
-  id: string
-  filename: string
-  storagePath: string
-  mimeType: string | null
-  size: number | null
-  folderId: string
-  createdAt: string
-  updatedAt: string
+  id: string;
+  filename: string;
+  storagePath: string;
+  mimeType: string | null;
+  size: number | null;
+  folderId: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export function useFileManager() {
-  const [folders, setFolders] = useState<Folder[]>([])
-  const [files, setFiles] = useState<File[]>([])
-  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null)
-  const [breadcrumbs, setBreadcrumbs] = useState<(Folder | { id: null; name: string })[]>([
-    { id: null, name: 'Home' },
-  ])
-  const [error, setError] = useState<string | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [folders, setFolders] = useState<Folder[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
+  const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
+  const [breadcrumbs, setBreadcrumbs] = useState<
+    (Folder | { id: null; name: string })[]
+  >([{ id: null, name: "Home" }]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
 
   // Fetch folders and build path
-  const fetchFoldersAndBuildPath = useCallback(async (parentId: string | null = null) => {
-    setLoading(true)
-    setError(null)
-    try {
-      const result = await getFolders(parentId)
-      if (result.success) {
-        setFolders(result.data as Folder[])
-      } else {
-        setError(result.error || 'Failed to fetch folders')
+  const fetchFoldersAndBuildPath = useCallback(
+    async (parentId: string | null = null) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const result = await getFolders(parentId);
+        if (result.success) {
+          setFolders(result.data as Folder[]);
+        } else {
+          setError(result.error || "Failed to fetch folders");
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Unknown error");
+      } finally {
+        setLoading(false);
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error')
-    } finally {
-      setLoading(false)
-    }
-  }, [])
+    },
+    [],
+  );
 
   // Fetch files
-  const fetchFiles = useCallback(async (folderId: string) => {
-    setLoading(true)
-    setError(null)
+  const fetchFiles = useCallback(async (folderId: string | null) => {
+    setLoading(true);
+    setError(null);
     try {
-      const result = await getFiles(folderId)
+      const result = await getFiles(folderId);
       if (result.success) {
-        setFiles(result.data as File[])
+        setFiles(result.data as File[]);
       } else {
-        setError(result.error || 'Failed to fetch files')
+        setError(result.error || "Failed to fetch files");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unknown error')
+      setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
-  }, [])
+  }, []);
 
   // Build breadcrumb path
+  // const buildBreadcrumbsForFolder = useCallback(
+  //   async (
+  //     folderId: string | null,
+  //   ): Promise<(Folder | { id: null; name: string })[]> => {
+  //     if (!folderId) {
+  //       return [{ id: null, name: "Home" }];
+  //     }
+
+  //     const path: Folder[] = [];
+  //     let currentId: string | null = folderId;
+  //     const allFoldersMap = new Map<string, Folder>();
+
+  //     // Fetch root folders to build map
+  //     const rootResult = await getFolders(null);
+  //     if (rootResult.success) {
+  //       const rootFolders = rootResult.data as Folder[];
+  //       rootFolders.forEach((f) => allFoldersMap.set(f.id, f));
+  //     }
+
+  //     // Walk up the tree
+  //     while (currentId && allFoldersMap.has(currentId)) {
+  //       const folder = allFoldersMap.get(currentId)!;
+  //       path.unshift(folder);
+  //       currentId = folder.parentId;
+
+  //       // If we need a parent that's not loaded, fetch it
+  //       if (currentId && !allFoldersMap.has(currentId)) {
+  //         const parentResult = await getFolders(null);
+  //         if (parentResult.success) {
+  //           const parentFolders = parentResult.data as Folder[];
+  //           parentFolders.forEach((f) => allFoldersMap.set(f.id, f));
+  //         }
+  //       }
+  //     }
+
+  //     return [{ id: null, name: "Home" }, ...path];
+  //   },
+  //   [],
+  // );
   const buildBreadcrumbsForFolder = useCallback(
-    async (folderId: string | null): Promise<(Folder | { id: null; name: string })[]> => {
+    async (
+      folderId: string | null,
+    ): Promise<(Folder | { id: null; name: string })[]> => {
       if (!folderId) {
-        return [{ id: null, name: 'Home' }]
+        return [{ id: null, name: "Home" }];
       }
 
-      const path: Folder[] = []
-      let currentId: string | null = folderId
-      const allFoldersMap = new Map<string, Folder>()
+      const path: Folder[] = [];
+      let currentId: string | null = folderId;
 
-      // Fetch root folders to build map
-      const rootResult = await getFolders(null)
-      if (rootResult.success) {
-        const rootFolders = rootResult.data as Folder[]
-        rootFolders.forEach((f) => allFoldersMap.set(f.id, f))
-      }
-
-      // Walk up the tree
-      while (currentId && allFoldersMap.has(currentId)) {
-        const folder = allFoldersMap.get(currentId)!
-        path.unshift(folder)
-        currentId = folder.parentId
-
-        // If we need a parent that's not loaded, fetch it
-        if (currentId && !allFoldersMap.has(currentId)) {
-          const parentResult = await getFolders(null)
-          if (parentResult.success) {
-            const parentFolders = parentResult.data as Folder[]
-            parentFolders.forEach((f) => allFoldersMap.set(f.id, f))
-          }
+      while (currentId) {
+        const result = await getFolderById(currentId);
+        if (result.success && result.data) {
+          path.unshift(result.data as Folder);
+          currentId = (result.data as Folder).parentId;
+        } else {
+          break;
         }
       }
 
-      return [{ id: null, name: 'Home' }, ...path]
+      return [{ id: null, name: "Home" }, ...path];
     },
-    []
-  )
+    [],
+  );
 
   // Create folder
   const createFolder = useCallback(
     async (name: string, parentId: string | null = null) => {
-      setError(null)
+      setError(null);
       try {
-        const result = await serverCreateFolder(name, parentId)
+        const result = await serverCreateFolder(name, parentId);
         if (result.success) {
-          const newFolder = result.data as Folder
-          setFolders((prev) => [...prev, newFolder])
-          return newFolder
+          const newFolder = result.data as Folder;
+          setFolders((prev) => [...prev, newFolder]);
+          return newFolder;
         } else {
-          setError(result.error || 'Failed to create folder')
-          return null
+          setError(result.error || "Failed to create folder");
+          return null;
         }
       } catch (err) {
-        const errorMsg = err instanceof Error ? err.message : 'Unknown error'
-        setError(errorMsg)
-        return null
+        const errorMsg = err instanceof Error ? err.message : "Unknown error";
+        setError(errorMsg);
+        return null;
       }
     },
-    []
-  )
+    [],
+  );
 
   // Create file
   const createFile = useCallback(
-    async (filename: string, folderId: string, mimeType?: string, size?: number) => {
-      setError(null)
-      if (!folderId || folderId === '') {
-        setError('Please navigate to a folder first')
-        return null
-      }
+    async (
+      filename: string,
+      folderId?: string,
+      mimeType?: string,
+      size?: number,
+    ) => {
+      setError(null);
       try {
-        const result = await serverCreateFile(filename, folderId, mimeType, size)
+        const result = await serverCreateFile(
+          filename,
+          folderId,
+          mimeType,
+          size,
+        );
         if (result.success) {
-          const newFile = result.data as File
-          setFiles((prev) => [...prev, newFile])
-          return newFile
+          const newFile = result.data as File;
+          setFiles((prev) => [...prev, newFile]);
+          return newFile;
         } else {
-          setError(result.error || 'Failed to create file')
-          return null
+          setError(result.error || "Failed to create file");
+          return null;
         }
       } catch (err) {
-        const errorMsg = err instanceof Error ? err.message : 'Unknown error'
-        setError(errorMsg)
-        return null
+        const errorMsg = err instanceof Error ? err.message : "Unknown error";
+        setError(errorMsg);
+        return null;
       }
     },
-    []
-  )
+    [],
+  );
 
   // Delete folder
   const deleteFolder = useCallback(async (folderId: string) => {
-    setError(null)
+    setError(null);
     try {
-      const result = await serverDeleteFolder(folderId)
+      const result = await serverDeleteFolder(folderId);
       if (result.success) {
-        setFolders((prev) => prev.filter((f) => f.id !== folderId))
-        return true
+        setFolders((prev) => prev.filter((f) => f.id !== folderId));
+        return true;
       } else {
-        setError(result.error || 'Failed to delete folder')
-        return false
+        setError(result.error || "Failed to delete folder");
+        return false;
       }
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Unknown error'
-      setError(errorMsg)
-      return false
+      const errorMsg = err instanceof Error ? err.message : "Unknown error";
+      setError(errorMsg);
+      return false;
     }
-  }, [])
+  }, []);
 
   // Delete file
   const deleteFile = useCallback(async (fileId: string) => {
-    setError(null)
+    setError(null);
     try {
-      const result = await serverDeleteFile(fileId)
+      const result = await serverDeleteFile(fileId);
       if (result.success) {
-        setFiles((prev) => prev.filter((f) => f.id !== fileId))
-        return true
+        setFiles((prev) => prev.filter((f) => f.id !== fileId));
+        return true;
       } else {
-        setError(result.error || 'Failed to delete file')
-        return false
+        setError(result.error || "Failed to delete file");
+        return false;
       }
     } catch (err) {
-      const errorMsg = err instanceof Error ? err.message : 'Unknown error'
-      setError(errorMsg)
-      return false
+      const errorMsg = err instanceof Error ? err.message : "Unknown error";
+      setError(errorMsg);
+      return false;
     }
-  }, [])
+  }, []);
 
   // Navigate to folder
   const navigateToFolder = useCallback(
     async (folderId: string | null) => {
-      setCurrentFolderId(folderId)
-      await fetchFoldersAndBuildPath(folderId)
+      setCurrentFolderId(folderId);
+      await fetchFoldersAndBuildPath(folderId);
 
-      const crumbs = await buildBreadcrumbsForFolder(folderId)
-      setBreadcrumbs(crumbs)
+      const crumbs = await buildBreadcrumbsForFolder(folderId);
+      setBreadcrumbs(crumbs);
 
-      if (folderId) {
-        await fetchFiles(folderId)
-      } else {
-        setFiles([])
-      }
+      // Always fetch files, including root folder (pass null)
+      await fetchFiles(folderId);
     },
-    [fetchFoldersAndBuildPath, buildBreadcrumbsForFolder, fetchFiles]
-  )
+    [fetchFoldersAndBuildPath, buildBreadcrumbsForFolder, fetchFiles],
+  );
 
   // Initialize with root folder
   useEffect(() => {
-    navigateToFolder(null)
-  }, [])
+    navigateToFolder(null);
+  }, []);
 
   return {
     folders,
@@ -237,5 +271,5 @@ export function useFileManager() {
     deleteFolder,
     deleteFile,
     navigateToFolder,
-  }
+  };
 }
