@@ -113,9 +113,7 @@ export async function uploadFileContent(
 
     // Write file to public/files
     const filePath = join(filesDir, filename.trim());
-    const buffer =
-      typeof fileData === "string" ? Buffer.from(fileData, "utf-8") : fileData;
-
+    const buffer = Buffer.from(fileData as string, "base64");
     await writeFile(filePath, buffer);
 
     return { success: true, path: `/public/files/${filename.trim()}` };

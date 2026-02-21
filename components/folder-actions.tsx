@@ -14,7 +14,7 @@ import { FolderPlus, Upload } from "lucide-react";
 
 interface FolderActionsProps {
   onCreateFolder: (name: string) => Promise<void>;
-  onCreateFile: (filename: string) => Promise<void>;
+  onCreateFile: (file: globalThis.File) => Promise<void>;
 }
 
 export function FolderActions({
@@ -45,21 +45,16 @@ export function FolderActions({
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.currentTarget.files;
     if (!files || files.length === 0) return;
-
     setIsUploading(true);
     try {
       for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        console.log("Uploading file:", file.name, "Size:", file.size);
-        await onCreateFile(file.name);
+        await onCreateFile(files[i]);
       }
     } catch (error) {
       console.error("Error uploading files:", error);
     } finally {
       setIsUploading(false);
-      if (fileInputRef.current) {
-        fileInputRef.current.value = "";
-      }
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 

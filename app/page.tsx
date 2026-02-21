@@ -30,9 +30,9 @@ export default function Home() {
   );
 
   const handleCreateFile = useCallback(
-    async (filename: string) => {
-      const targetFolderId = currentFolderId || "root";
-      await createFile(filename, targetFolderId, "application/octet-stream");
+    async (file: globalThis.File) => {
+      const targetFolderId = currentFolderId || undefined;
+      await createFile(file, targetFolderId);
     },
     [createFile, currentFolderId],
   );

@@ -5,6 +5,7 @@ import {
   getFolders,
   getFiles,
   getFolderById,
+  uploadFileContent,
   createFolder as serverCreateFolder,
   createFile as serverCreateFile,
   deleteFolder as serverDeleteFolder,
@@ -170,20 +171,36 @@ export function useFileManager() {
 
   // Create file
   const createFile = useCallback(
-    async (
-      filename: string,
-      folderId?: string,
-      mimeType?: string,
-      size?: number,
-    ) => {
+    async (file: globalThis.File, folderId?: string) => {
       setError(null);
       try {
-        const result = await serverCreateFile(
-          filename,
-          folderId,
-          mimeType,
-          size,
+        // Baca file jadi ArrayBuffer lalu convert ke base64
+        const arrayBuffer = await file.arrayBuffer();
+        const base64 = btoa(
+          Array.from(new Uint8Array(arrayBuffer))
+            .map((b) => String.fromCharCode(b))
+            .join(""),
         );
+
+        const uploadResult = await uploadFileContent(
+          file.name,
+          folderId || "root",
+          base64, // string only, no Uint8Array
+        );
+
+        if (!uploadResult.success) {
+          setError(uploadResult.error || "Failed to upload file");
+          return null;
+        }
+
+        // Simpan metadata ke DB
+        const result = await serverCreateFile(
+          file.name,
+          folderId,
+          file.type || "application/octet-stream",
+          file.size,
+        );
+
         if (result.success) {
           const newFile = result.data as File;
           setFiles((prev) => [...prev, newFile]);
