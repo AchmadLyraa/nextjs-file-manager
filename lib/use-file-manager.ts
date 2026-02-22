@@ -174,39 +174,22 @@ export function useFileManager() {
     async (file: globalThis.File, folderId?: string) => {
       setError(null);
       try {
-        // Baca file jadi ArrayBuffer lalu convert ke base64
-        const arrayBuffer = await file.arrayBuffer();
-        const base64 = btoa(
-          Array.from(new Uint8Array(arrayBuffer))
-            .map((b) => String.fromCharCode(b))
-            .join(""),
-        );
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("folderId", folderId || "root");
 
-        const uploadResult = await uploadFileContent(
-          file.name,
-          folderId || "root",
-          base64, // string only, no Uint8Array
-        );
+        const response = await fetch("/api/upload", {
+          method: "POST",
+          body: formData,
+        });
 
-        if (!uploadResult.success) {
-          setError(uploadResult.error || "Failed to upload file");
-          return null;
-        }
-
-        // Simpan metadata ke DB
-        const result = await serverCreateFile(
-          file.name,
-          folderId,
-          file.type || "application/octet-stream",
-          file.size,
-        );
+        const result = await response.json();
 
         if (result.success) {
-          const newFile = result.data as File;
-          setFiles((prev) => [...prev, newFile]);
-          return newFile;
+          setFiles((prev) => [...prev, result.data as File]);
+          return result.data as File;
         } else {
-          setError(result.error || "Failed to create file");
+          setError(result.error || "Failed to upload file");
           return null;
         }
       } catch (err) {
