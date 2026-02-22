@@ -1,13 +1,24 @@
-'use client'
+"use client";
 
-import { File } from '@/lib/use-file-manager'
-import { Button } from '@/components/ui/button'
-import { Trash2, File as FileIcon } from 'lucide-react'
-import { formatFileSize, formatDate } from '@/lib/file-utils'
+import { File } from "@/lib/use-file-manager";
+import { Button } from "@/components/ui/button";
+import { Trash2, File as FileIcon } from "lucide-react";
+import { formatFileSize, formatDate } from "@/lib/file-utils";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 interface FileListProps {
-  files: File[]
-  onDeleteFile: (fileId: string) => void
+  files: File[];
+  onDeleteFile: (fileId: string) => void;
 }
 
 export function FileList({ files, onDeleteFile }: FileListProps) {
@@ -28,7 +39,10 @@ export function FileList({ files, onDeleteFile }: FileListProps) {
             </thead>
             <tbody>
               {files.map((file) => (
-                <tr key={file.id} className="border-b hover:bg-muted/50 transition-colors">
+                <tr
+                  key={file.id}
+                  className="border-b hover:bg-muted/50 transition-colors"
+                >
                   <td className="p-2">
                     <div className="flex items-center gap-2">
                       <FileIcon className="w-4 h-4 text-blue-500" />
@@ -42,14 +56,36 @@ export function FileList({ files, onDeleteFile }: FileListProps) {
                     {formatDate(new Date(file.updatedAt))}
                   </td>
                   <td className="p-2">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => onDeleteFile(file.id)}
-                      className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Hapus File?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            File <strong>{file.filename}</strong> akan terhapus
+                            permanen.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Batal</AlertDialogCancel>
+                          <AlertDialogAction
+                            autoFocus
+                            className="bg-red-500 hover:bg-red-700"
+                            onClick={() => onDeleteFile(file.id)}
+                          >
+                            Hapus
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
                   </td>
                 </tr>
               ))}
@@ -58,5 +94,5 @@ export function FileList({ files, onDeleteFile }: FileListProps) {
         </div>
       )}
     </div>
-  )
+  );
 }

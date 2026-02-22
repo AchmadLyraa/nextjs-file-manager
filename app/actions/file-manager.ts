@@ -129,25 +129,56 @@ export async function deleteFolder(folderId: string) {
       return { success: false, error: "Folder ID is required" };
     }
 
-    const deleteSubfoldersRecursive = async (id: string): Promise<void> => {
-      const subfolders = await prisma.folder.findMany({
-        where: { parentId: id },
+    // 1. Kumpulkan semua folder descendant (recursive)
+    async function getAllDescendantFolderIds(
+      parentId: string,
+    ): Promise<string[]> {
+      const children = await prisma.folder.findMany({
+        where: { parentId },
+        select: { id: true },
       });
 
-      for (const subfolder of subfolders) {
-        await deleteSubfoldersRecursive(subfolder.id);
+      let ids: string[] = [];
+
+      for (const child of children) {
+        ids.push(child.id);
+        const subIds = await getAllDescendantFolderIds(child.id);
+        ids = ids.concat(subIds);
       }
 
-      await prisma.file.deleteMany({
-        where: { folderId: id },
-      });
+      return ids;
+    }
 
-      await prisma.folder.delete({
-        where: { id },
-      });
-    };
+    const descendantIds = await getAllDescendantFolderIds(folderId);
+    const allFolderIds = [folderId, ...descendantIds];
 
-    await deleteSubfoldersRecursive(folderId);
+    // 2. Ambil semua file dari seluruh subtree
+    const files = await prisma.file.findMany({
+      where: {
+        folderId: {
+          in: allFolderIds,
+        },
+      },
+    });
+
+    // 3. Hapus file fisik
+    const { unlink } = await import("fs/promises");
+    const { join } = await import("path");
+
+    for (const file of files) {
+      try {
+        const filePath = join(process.cwd(), file.storagePath);
+        await unlink(filePath);
+      } catch {
+        // abaikan kalau file fisik tidak ada
+      }
+    }
+
+    // 4. Hapus folder root saja
+    // Subfolder & file metadata otomatis cascade di DB
+    await prisma.folder.delete({
+      where: { id: folderId },
+    });
 
     revalidatePath("/");
     return { success: true };
@@ -163,11 +194,30 @@ export async function deleteFile(fileId: string) {
       return { success: false, error: "File ID is required" };
     }
 
-    await prisma.file.delete({
-      where: {
-        id: fileId,
-      },
+    // Ambil data file dulu untuk dapat storagePath
+    const file = await prisma.file.findUnique({
+      where: { id: fileId },
     });
+
+    if (!file) {
+      return { success: false, error: "File not found" };
+    }
+
+    // Hapus metadata dari DB
+    await prisma.file.delete({
+      where: { id: fileId },
+    });
+
+    // Hapus file fisik
+    try {
+      const { unlink } = await import("fs/promises");
+      const { join } = await import("path");
+      const filePath = join(process.cwd(), file.storagePath);
+      await unlink(filePath);
+    } catch (fsError) {
+      // File fisik tidak ada tidak masalah, metadata sudah terhapus
+      console.warn("File fisik tidak ditemukan:", fsError);
+    }
 
     revalidatePath("/");
     return { success: true };
