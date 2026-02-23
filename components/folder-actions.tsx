@@ -1,6 +1,5 @@
 "use client";
-
-import { useState, useRef } from "react";
+import { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -10,7 +9,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { FolderPlus, Upload } from "lucide-react";
+import { FolderPlus, Upload, CloudUpload } from "lucide-react";
 
 interface FolderActionsProps {
   onCreateFolder: (name: string) => Promise<void>;
@@ -24,12 +23,12 @@ export function FolderActions({
   const [newFolderName, setNewFolderName] = useState("");
   const [isCreatingFolder, setIsCreatingFolder] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const [open, setOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleCreateFolder = async () => {
     if (!newFolderName.trim()) return;
-
     setIsCreatingFolder(true);
     try {
       await onCreateFolder(newFolderName.trim());
@@ -42,13 +41,14 @@ export function FolderActions({
     }
   };
 
-  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.currentTarget.files;
-    if (!files || files.length === 0) return;
+  const uploadFiles = async (
+    files: globalThis.FileList | globalThis.File[],
+  ) => {
     setIsUploading(true);
     try {
-      for (let i = 0; i < files.length; i++) {
-        await onCreateFile(files[i]);
+      const arr = Array.from(files);
+      for (const file of arr) {
+        await onCreateFile(file);
       }
     } catch (error) {
       console.error("Error uploading files:", error);
@@ -58,44 +58,70 @@ export function FolderActions({
     }
   };
 
-  return (
-    <div className="flex gap-2">
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger asChild>
-          <Button className="gap-2">
-            <FolderPlus className="w-4 h-4" />
-            New Folder
-          </Button>
-        </DialogTrigger>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Create New Folder</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <Input
-              placeholder="Folder name"
-              value={newFolderName}
-              onChange={(e) => setNewFolderName(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !isCreatingFolder) {
-                  handleCreateFolder();
-                }
-              }}
-              disabled={isCreatingFolder}
-              autoFocus
-            />
-            <Button
-              onClick={handleCreateFolder}
-              disabled={!newFolderName.trim() || isCreatingFolder}
-              className="w-full"
-            >
-              {isCreatingFolder ? "Creating..." : "Create Folder"}
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.currentTarget.files;
+    if (!files || files.length === 0) return;
+    await uploadFiles(files);
+  };
 
-      <label className="flex-1">
+  const handleDrop = useCallback(
+    async (e: React.DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      setIsDragOver(false);
+      const files = e.dataTransfer.files;
+      if (!files || files.length === 0) return;
+      await uploadFiles(files);
+    },
+    [onCreateFile],
+  );
+
+  const handleDragOver = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(true);
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragOver(false);
+  }, []);
+
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex gap-2">
+        <Dialog open={open} onOpenChange={setOpen}>
+          <DialogTrigger asChild>
+            <Button className="gap-2">
+              <FolderPlus className="w-4 h-4" />
+              New Folder
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create New Folder</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <Input
+                placeholder="Folder name"
+                value={newFolderName}
+                onChange={(e) => setNewFolderName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !isCreatingFolder)
+                    handleCreateFolder();
+                }}
+                disabled={isCreatingFolder}
+                autoFocus
+              />
+              <Button
+                onClick={handleCreateFolder}
+                disabled={!newFolderName.trim() || isCreatingFolder}
+                className="w-full"
+              >
+                {isCreatingFolder ? "Creating..." : "Create Folder"}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+
         <input
           ref={fileInputRef}
           type="file"
@@ -107,13 +133,41 @@ export function FolderActions({
         <Button
           onClick={() => fileInputRef.current?.click()}
           disabled={isUploading}
-          className="gap-2 w-full"
+          className="gap-2"
           variant="outline"
         >
           <Upload className="w-4 h-4" />
           {isUploading ? "Uploading..." : "Upload File"}
         </Button>
-      </label>
+      </div>
+
+      {/* Drag & Drop Zone */}
+      <div
+        onDrop={handleDrop}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onClick={() => fileInputRef.current?.click()}
+        className={`
+          border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-all duration-200
+          ${
+            isDragOver
+              ? "border-primary bg-primary/10 scale-[1.01]"
+              : "border-muted-foreground/30 hover:border-primary/50 hover:bg-muted/50"
+          }
+          ${isUploading ? "pointer-events-none opacity-50" : ""}
+        `}
+      >
+        <CloudUpload
+          className={`w-8 h-8 mx-auto mb-2 transition-colors ${isDragOver ? "text-primary" : "text-muted-foreground"}`}
+        />
+        <p className="text-sm text-muted-foreground">
+          {isUploading
+            ? "Uploading..."
+            : isDragOver
+              ? "Lepas untuk upload!"
+              : "Drag & drop file ke sini, atau klik untuk pilih file"}
+        </p>
+      </div>
     </div>
   );
 }
