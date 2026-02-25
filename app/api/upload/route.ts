@@ -24,6 +24,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const ALLOWED_MIME_TYPES = [
+      // Dokumen
+      "application/pdf",
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "text/plain",
+      "text/markdown",
+      "text/csv",
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      // Gambar
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "image/gif",
+    ];
+
+    if (!ALLOWED_MIME_TYPES.includes(file.type)) {
+      return NextResponse.json(
+        { success: false, error: "Tipe file tidak didukung" },
+        { status: 400 },
+      );
+    }
+
     // Simpan file fisik
     const storageBase = process.env.STORAGE_BASE_PATH || "public/files";
     const filesDir = join(process.cwd(), storageBase);

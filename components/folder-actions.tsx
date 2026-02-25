@@ -126,6 +126,7 @@ export function FolderActions({
           ref={fileInputRef}
           type="file"
           multiple
+          accept=".pdf,.docx,.txt,.md,.csv,.xlsx,.jpg,.jpeg,.png,.webp,.gif"
           onChange={handleFileUpload}
           className="hidden"
           disabled={isUploading}
@@ -165,7 +166,7 @@ export function FolderActions({
             ? "Uploading..."
             : isDragOver
               ? "Lepas untuk upload!"
-              : "Drag & drop file ke sini, atau klik untuk pilih file"}
+              : "PDF, DOCX, TXT, MD, CSV, XLSX, JPG, PNG, WEBP, GIF — Maks 10MB"}
         </p>
       </div>
     </div>
