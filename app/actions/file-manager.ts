@@ -167,7 +167,12 @@ export async function deleteFolder(folderId: string) {
 
     for (const file of files) {
       try {
-        const filePath = join(process.cwd(), file.storagePath);
+        const storageBase = process.env.STORAGE_BASE_PATH || "public/files";
+        const filePath = join(
+          process.cwd(),
+          storageBase,
+          file.storagePath.replace("files/", ""),
+        );
         await unlink(filePath);
       } catch {
         // abaikan kalau file fisik tidak ada
@@ -212,7 +217,14 @@ export async function deleteFile(fileId: string) {
     try {
       const { unlink } = await import("fs/promises");
       const { join } = await import("path");
-      const filePath = join(process.cwd(), file.storagePath);
+
+      const storageBase = process.env.STORAGE_BASE_PATH || "public/files";
+      const filePath = join(
+        process.cwd(),
+        storageBase,
+        file.storagePath.replace("files/", ""),
+      );
+
       await unlink(filePath);
     } catch (fsError) {
       // File fisik tidak ada tidak masalah, metadata sudah terhapus

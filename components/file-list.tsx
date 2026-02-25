@@ -69,7 +69,7 @@ function isPreviewable(mimeType: string | null): boolean {
 }
 
 function FilePreview({ file }: { file: File }) {
-  const url = file.storagePath.replace("/public", "");
+  const url = `/files/${file.storagePath.replace("files/", "")}`;
   const mime = file.mimeType || "";
 
   if (mime.startsWith("image/")) {

@@ -25,9 +25,18 @@ export async function POST(request: NextRequest) {
     }
 
     // Simpan file fisik
-    const filesDir = join(process.cwd(), "public", "files");
+    const storageBase = process.env.STORAGE_BASE_PATH || "public/files";
+    const filesDir = join(process.cwd(), storageBase);
     await mkdir(filesDir, { recursive: true });
-    const filePath = join(filesDir, file.name);
+
+    const ext =
+      file.name.lastIndexOf(".") !== -1
+        ? file.name.substring(file.name.lastIndexOf("."))
+        : "";
+    const baseName = file.name.substring(0, file.name.length - ext.length);
+    const uniqueName = `${baseName}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}${ext}`;
+
+    const filePath = join(filesDir, uniqueName);
     const buffer = Buffer.from(await file.arrayBuffer());
     await writeFile(filePath, buffer);
 
@@ -39,7 +48,7 @@ export async function POST(request: NextRequest) {
         folderId: actualFolderId,
         mimeType: file.type || null,
         size: file.size || null,
-        storagePath: `/public/files/${file.name}`,
+        storagePath: `files/${uniqueName}`, // hanya relative path, tanpa base
       },
     });
 
